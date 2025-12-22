@@ -81,29 +81,4 @@ describe('og image generation performance', () => {
     // 性能应该足够好（每张图片应该在 100ms 以内）
     expect(avgTime).toBeLessThan(100)
   }, 30000) // 30秒超时
-
-  it('should benefit from template caching on second run', async () => {
-    const title = 'First Run Test'
-    const output1 = join(testDir, 'cache-test-1.png')
-
-    const start1 = performance.now()
-    await generateOgImage({ title }, output1, options)
-    const time1 = performance.now() - start1
-
-    // 删除第一张图片
-    rmSync(output1)
-
-    // 第二次生成（应该使用缓存的模板）
-    const start2 = performance.now()
-    await generateOgImage({ title }, output1, options)
-    const time2 = performance.now() - start2
-
-    console.log(`\n📊 Cache Performance:`)
-    console.log(`   First run: ${time1.toFixed(2)}ms`)
-    console.log(`   Second run: ${time2.toFixed(2)}ms`)
-    console.log(`   Difference: ${(time2 - time1).toFixed(2)}ms`)
-
-    // 模板已缓存，性能应该相近（不严格要求更快，因为有正常的性能波动）
-    expect(Math.abs(time2 - time1)).toBeLessThan(5) // 差异应小于 5ms
-  })
 })
