@@ -7,7 +7,7 @@ import { Resvg } from '@resvg/resvg-js'
 import sharp from 'sharp'
 
 const templates = new Map<string, string>()
-const baseImages = new Map<string, Buffer>()
+const baseImages = new Map<string, Promise<Buffer>>()
 
 function escapeHtml(unsafe: string) {
   return unsafe
@@ -36,7 +36,7 @@ export async function generateOgImage(
     const textWithoutPlaceholderSvg = ogTemplate.replace(/\{\{[^}]+\}\}/g, '')
     const baseSvg = textWithoutPlaceholderSvg.replace(/<text[^>]*>[\s\S]*?<\/text>/g, '')
 
-    const baseImageBuffer = await sharp(Buffer.from(baseSvg))
+    const baseImageBuffer = sharp(Buffer.from(baseSvg))
       .resize(1200, 630)
       .png()
       .toBuffer()
@@ -77,7 +77,7 @@ export async function generateOgImage(
   const pngData = resvg.render()
   const textLayerBuffer = pngData.asPng()
 
-  const baseImageBuffer = baseImages.get(options.ogTemplate)!
+  const baseImageBuffer = await baseImages.get(options.ogTemplate)!
   await sharp(baseImageBuffer)
     .composite([{
       input: textLayerBuffer,
