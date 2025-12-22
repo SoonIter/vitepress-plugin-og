@@ -1,8 +1,7 @@
 import type { ResolvedOptions } from './types.js'
-import { Buffer } from 'node:buffer'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import sharp from 'sharp'
+import { Resvg } from '@resvg/resvg-js'
 
 const templates = new Map<string, string>()
 const baseImages = new Map<string, Buffer>()
