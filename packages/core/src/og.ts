@@ -1,8 +1,7 @@
 import type { ResolvedOptions } from './types.js'
-import { Buffer } from 'node:buffer'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import sharp from 'sharp'
+import { Resvg } from '@resvg/resvg-js'
 
 const templates = new Map<string, string>()
 
@@ -44,8 +43,18 @@ export async function generateOgImage(
 
   const svg = ogTemplate.replace(/\{\{([^}]+)\}\}/g, (_, name) => data[name] || '')
 
-  await sharp(Buffer.from(svg))
-    .resize(1200, 630)
-    .png()
-    .toFile(output)
+  // Use resvg-js to render SVG to PNG
+  const resvgOptions = {
+    fitTo: {
+      mode: 'width' as const,
+      value: 1200,
+    },
+    ...options.resvgOptions,
+  }
+
+  const resvg = new Resvg(svg, resvgOptions)
+  const pngData = resvg.render()
+  const pngBuffer = pngData.asPng()
+
+  writeFileSync(output, pngBuffer)
 }
