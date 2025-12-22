@@ -104,4 +104,25 @@ describe('generateOgImage', () => {
 
     expect(existsSync(outputPath)).toBe(true)
   })
+
+  it('should accept custom resvg options', async () => {
+    const customOutputPath = join(testDir, 'custom-output.png')
+    const options: ResolvedOptions = {
+      domain: 'https://example.com',
+      outDir: 'og',
+      ogTemplate: templatePath,
+      maxTitleSizePerLine: 30,
+      resvgOptions: {
+        background: '#ffffff',
+        fitTo: {
+          mode: 'width',
+          value: 1200,
+        },
+      },
+    }
+
+    await generateOgImage({ title: 'Test with resvg options' }, customOutputPath, options)
+
+    expect(existsSync(customOutputPath)).toBe(true)
+  })
 })
