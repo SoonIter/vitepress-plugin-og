@@ -7,7 +7,7 @@ import { addHead } from './head.js'
 import { resolveOptions } from './options.js'
 
 export async function addOgImage(pageData: PageData, context: TransformPageContext, userOptions: Options): Promise<void> {
-  const options = resolveOptions(userOptions)
+  const options = await resolveOptions(userOptions)
 
   const imageName = slugifyPath(pageData.filePath)
   const imagePath = join(context.siteConfig.srcDir, 'public', options.outDir, imageName)

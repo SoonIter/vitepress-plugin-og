@@ -86,7 +86,7 @@ export interface Options {
   /**
    * Options for resvg rendering
    */
-  resvgOptions?: ResvgRenderOptions
+  resvgOptions?: ResvgRenderOptions | (() => Promise<ResvgRenderOptions> | ResvgRenderOptions)
 }
 
 export interface ResolvedOptions extends Required<Omit<Options, 'resvgOptions'>> {

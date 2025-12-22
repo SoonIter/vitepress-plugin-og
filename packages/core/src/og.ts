@@ -1,7 +1,10 @@
+import type { ResvgRenderOptions } from '@resvg/resvg-js'
 import type { ResolvedOptions } from './types.js'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { Buffer } from 'node:buffer'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
+import sharp from 'sharp'
 
 const templates = new Map<string, string>()
 const baseImages = new Map<string, Buffer>()
@@ -50,13 +53,27 @@ export async function generateOgImage(
     line2: lines[1] ? escapeHtml(lines[1]) : '',
     line3: lines[2] ? escapeHtml(lines[2]) : '',
   }
-
   const textOnlySvg = createTextLayerSvg(ogTemplate, data)
 
-  const textLayerBuffer = await sharp(Buffer.from(textOnlySvg))
-    .resize(1200, 630)
-    .png()
-    .toBuffer()
+  const resvgOptions = {
+    fitTo: {
+      mode: 'width' as const,
+      value: 1200,
+    },
+    // background: 'transparent',
+    font: {
+      loadSystemFonts: false,
+    },
+    shapeRendering: 0,
+    textRendering: 0,
+    imageRendering: 1,
+    dpi: 96,
+    ...options.resvgOptions,
+  } as ResvgRenderOptions
+
+  const resvg = new Resvg(textOnlySvg, resvgOptions)
+  const pngData = resvg.render()
+  const textLayerBuffer = pngData.asPng()
 
   const baseImageBuffer = baseImages.get(options.ogTemplate)!
   await sharp(baseImageBuffer)
@@ -69,26 +86,18 @@ export async function generateOgImage(
 }
 
 function createTextLayerSvg(template: string, data: Record<string, string>): string {
-  let textSvg = template.replace(/\{\{([^}]+)\}\}/g, (_, name) => data[name] || '')
+  // Extract only <text> elements that contain {{xxx}} placeholders
+  const textElements = template.match(/<text[^>]*>[\s\S]*?<\/text>/g) || []
+  const textWithPlaceholders = textElements.filter(element => /\{\{[^}]+\}\}/.test(element))
 
-  textSvg = textSvg
-
-    .replace(/<rect[^>]*\/>/g, '')
-    .replace(/<rect[^>]*>[\s\S]*?<\/rect>/g, '')
-
-    .replace(/<pattern[^>]*>[\s\S]*?<\/pattern>/g, '')
-
-    .replace(/<linearGradient[^>]*>[\s\S]*?<\/linearGradient>/g, '')
-
-    .replace(/<clipPath[^>]*>[\s\S]*?<\/clipPath>/g, '')
-
-    .replace(/<image[^>]*\/>/g, '')
-    .replace(/<image[^>]*>[\s\S]*?<\/image>/g, '')
-
-  textSvg = textSvg.replace(
-    /<svg([^>]*)>/,
-    '<svg$1 style="background: transparent;">',
+  // Replace placeholders with actual data
+  const processedText = textWithPlaceholders.map(element =>
+    element.replace(/\{\{([^}]+)\}\}/g, (_, name) => data[name] || ''),
   )
+
+  // Create a new SVG with only text elements that had placeholders
+  const svgHeader = template.match(/<svg[^>]*>/)?.[0] || '<svg>'
+  const textSvg = `${svgHeader}${processedText.join('')}</svg>`
 
   return textSvg
 }

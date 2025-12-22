@@ -40,6 +40,11 @@ describe('og image generation performance', () => {
     outDir: 'og',
     ogTemplate: templatePath,
     maxTitleSizePerLine: 40,
+    resvgOptions: {
+      font: {
+        fontFiles: ['/Users/appe/Documents/codes/rspress/website/og-fonts/wqy-microhei.ttc'],
+      },
+    },
   }
 
   beforeAll(() => {
@@ -49,15 +54,16 @@ describe('og image generation performance', () => {
     writeFileSync(templatePath, mockTemplate, 'utf-8')
   })
 
-  afterAll(() => {
-    if (existsSync(testDir)) {
-      rmSync(testDir, { recursive: true })
-    }
-  })
+  // afterAll(() => {
+  //   if (existsSync(testDir)) {
+  //     rmSync(testDir, { recursive: true })
+  //   }
+  // })
 
   it('should generate 100 images and measure performance', async () => {
     const titles = Array.from({ length: 100 }, (_, i) =>
       `Test Page Title Number ${i + 1} - Performance Testing for OG Image Generation`)
+    titles.unshift('')
 
     const startTime = performance.now()
 

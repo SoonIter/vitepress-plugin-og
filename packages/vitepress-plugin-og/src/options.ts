@@ -1,6 +1,6 @@
 import type { Options, ResolvedOptions } from './types.js'
 
-export function resolveOptions(userOptions: Options): ResolvedOptions {
+export async function resolveOptions(userOptions: Options): Promise<ResolvedOptions> {
   const defaultOptions: ResolvedOptions = {
     domain: '',
     outDir: 'og',
@@ -11,6 +11,10 @@ export function resolveOptions(userOptions: Options): ResolvedOptions {
   const options = {
     ...defaultOptions,
     ...userOptions,
+  }
+
+  if (typeof options.resvgOptions === 'function') {
+    options.resvgOptions = await options.resvgOptions()
   }
 
   return options as ResolvedOptions

@@ -5,7 +5,8 @@
     "test": "vitest"
   },
   "dependencies": {
-    "@resvg/resvg-js": "^2.6.2"
+    "@resvg/resvg-js": "^2.6.2",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "vitest": "^4.0.12"
