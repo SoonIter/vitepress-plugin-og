@@ -33,7 +33,9 @@ export async function generateOgImage(
   const ogTemplate = templates.get(options.ogTemplate)!
 
   if (!baseImages.has(options.ogTemplate)) {
-    const baseSvg = ogTemplate.replace(/\{\{([^}]+)\}\}/g, '')
+    const textWithoutPlaceholderSvg = ogTemplate.replace(/\{\{[^}]+\}\}/g, '')
+    const baseSvg = textWithoutPlaceholderSvg.replace(/<text[^>]*>[\s\S]*?<\/text>/g, '')
+
     const baseImageBuffer = await sharp(Buffer.from(baseSvg))
       .resize(1200, 630)
       .png()
@@ -65,7 +67,7 @@ export async function generateOgImage(
       loadSystemFonts: false,
     },
     shapeRendering: 0,
-    textRendering: 0,
+    textRendering: 2,
     imageRendering: 1,
     dpi: 96,
     ...options.resvgOptions,
@@ -88,10 +90,9 @@ export async function generateOgImage(
 function createTextLayerSvg(template: string, data: Record<string, string>): string {
   // Extract only <text> elements that contain {{xxx}} placeholders
   const textElements = template.match(/<text[^>]*>[\s\S]*?<\/text>/g) || []
-  const textWithPlaceholders = textElements.filter(element => /\{\{[^}]+\}\}/.test(element))
 
   // Replace placeholders with actual data
-  const processedText = textWithPlaceholders.map(element =>
+  const processedText = textElements.map(element =>
     element.replace(/\{\{([^}]+)\}\}/g, (_, name) => data[name] || ''),
   )
 

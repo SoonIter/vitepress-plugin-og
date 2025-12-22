@@ -54,11 +54,11 @@ describe('og image generation performance', () => {
     writeFileSync(templatePath, mockTemplate, 'utf-8')
   })
 
-  // afterAll(() => {
-  //   if (existsSync(testDir)) {
-  //     rmSync(testDir, { recursive: true })
-  //   }
-  // })
+  afterAll(() => {
+    if (existsSync(testDir)) {
+      rmSync(testDir, { recursive: true })
+    }
+  })
 
   it('should generate 100 images and measure performance', async () => {
     const titles = Array.from({ length: 100 }, (_, i) =>
@@ -67,10 +67,10 @@ describe('og image generation performance', () => {
 
     const startTime = performance.now()
 
-    for (let i = 0; i < titles.length; i++) {
+    await Promise.all(titles.map((title, i) => {
       const output = join(testDir, `test-${i}.png`)
-      await generateOgImage({ title: titles[i] }, output, options)
-    }
+      return generateOgImage({ title: titles[i] }, output, options)
+    }))
 
     const endTime = performance.now()
     const totalTime = endTime - startTime
