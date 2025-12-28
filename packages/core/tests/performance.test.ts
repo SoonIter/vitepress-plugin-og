@@ -2,7 +2,7 @@ import type { ResolvedOptions } from '../src/types'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { generateOgImage } from '../src/og'
+import { generateOgImage, generateOgImagesBatch } from '../src/og.js'
 
 describe('og image generation performance', () => {
   const testDir = join(process.cwd(), 'test-output')
@@ -49,11 +49,11 @@ describe('og image generation performance', () => {
     writeFileSync(templatePath, mockTemplate, 'utf-8')
   })
 
-  afterAll(() => {
-    if (existsSync(testDir)) {
-      rmSync(testDir, { recursive: true })
-    }
-  })
+  // afterAll(() => {
+  //   if (existsSync(testDir)) {
+  //     rmSync(testDir, { recursive: true })
+  //   }
+  // })
 
   it('should generate 100 images and measure performance', async () => {
     const titles = Array.from({ length: 100 }, (_, i) =>
@@ -61,10 +61,27 @@ describe('og image generation performance', () => {
 
     const startTime = performance.now()
 
-    for (let i = 0; i < titles.length; i++) {
-      const output = join(testDir, `test-${i}.png`)
-      await generateOgImage({ title: titles[i] }, output, options)
-    }
+    // for (let i = 0; i < titles.length; i++) {
+    //   const output = join(testDir, `test-${i}.png`)
+    //   await generateOgImage({ title: titles[i] }, output, options)
+    // }
+
+    // await Promise.all(
+    //   titles.map((_, i) => {
+    //     const output = join(testDir, `test-${i}.png`)
+    //     return generateOgImage({ title: titles[i] }, output, options)
+    //   }),
+    // )
+    await generateOgImagesBatch(
+      titles.map((title, i) => {
+        const output = join(testDir, `test-${i}.png`)
+        return {
+          title,
+          output,
+        }
+      }),
+      options,
+    )
 
     const endTime = performance.now()
     const totalTime = endTime - startTime

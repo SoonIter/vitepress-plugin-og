@@ -1,11 +1,59 @@
 import type { ResolvedOptions } from './types.js'
 import { Buffer } from 'node:buffer'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { cpus } from 'node:os'
 import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import Tinypool from 'tinypool'
 
 const templates = new Map<string, string>()
 const baseImages = new Map<string, Promise<Buffer>>()
+
+let pool: Tinypool | null = null
+
+function getPool(): Tinypool {
+  if (!pool) {
+    pool = new Tinypool({
+      filename: fileURLToPath(new URL('./og-worker.js', import.meta.url)),
+      // minThreads: 1,
+      // maxThreads: Math.max(1, cpus().length - 1),
+      minThreads: 8,
+      maxThreads: 8,
+    })
+  }
+  return pool
+}
+
+export interface OgImageTask {
+  title: string
+  output: string
+}
+
+export async function generateOgImagesBatch(
+  tasks: OgImageTask[],
+  options: ResolvedOptions,
+): Promise<void> {
+  const workerPool = getPool()
+
+  const promises = tasks.map(task =>
+    workerPool.run({
+      title: task.title,
+      output: task.output,
+      ogTemplate: options.ogTemplate,
+      maxTitleSizePerLine: options.maxTitleSizePerLine,
+    }),
+  )
+
+  await Promise.all(promises)
+}
+
+export async function destroyPool(): Promise<void> {
+  if (pool) {
+    await pool.destroy()
+    pool = null
+  }
+}
 
 function escapeHtml(unsafe: string) {
   return unsafe
@@ -70,17 +118,13 @@ export async function generateOgImage(
 }
 
 function createTextLayerSvg(template: string, data: Record<string, string>): string {
-  // Extract only <text> elements that contain {{xxx}} placeholders
   const textElements = template.match(/<text[^>]*>[\s\S]*?<\/text>/g) || []
   const textWithPlaceholders = textElements.filter(element => /\{\{[^}]+\}\}/.test(element))
 
-  // Replace placeholders with actual data
   const processedText = textWithPlaceholders.map(element =>
     element.replace(/\{\{([^}]+)\}\}/g, (_, name) => data[name] || ''),
-
   )
 
-  // Create a new SVG with only text elements that had placeholders
   const svgHeader = template.match(/<svg[^>]*>/)?.[0] || '<svg>'
   const textSvg = `${svgHeader}${processedText.join('')}</svg>`
 
